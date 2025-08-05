@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pedido CHUY</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <style>
+    html, body {
+      font-family: sans-serif;
+      padding: 0;
+      margin: 0;
+      background: #f5f5f5;
+      height: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      padding: 15px;
+      max-width: 500px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      color: #222;
+    }
+    h2 {
+      text-align: center;
+      color: #111;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+      color: #111;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 8px;
+      border: 1px solid #aaa;
+      font-size: 16px;
+      box-sizing: border-box;
+      color: #222;
+      background: white;
+    }
+    button {
+      background: #25D366;
+      color: white;
+      font-weight: bold;
+      border: none;
+      margin-top: 15px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1ebd5c;
+    }
+    .pedido-item {
+      background: #fff;
+      border-left: 5px solid #25D366;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+      position: relative;
+      color: #222;
+    }
+    .total-item {
+      background: #e8f5e9;
+      border-left: 5px solid #2e7d32;
+      font-weight: bold;
+    }
+    .acciones {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+    }
+    .acciones button {
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #444;
+      cursor: pointer;
+      margin-left: 5px;
+    }
+    .acciones button:hover {
+      color: red;
+    }
+    #resumenPedido {
+      margin-bottom: 80px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>📦 Pedido CHUY</h2>
+
+  <!-- Datos del cliente -->
+  <label>Nombre</label>
+  <input type="text" id="nombre" required autocomplete="name">
+
+  <label>DNI</label>
+  <input type="text" id="dni" required inputmode="numeric">
+
+  <label>Teléfono</label>
+  <input type="tel" id="telefono" required autocomplete="tel">
+
+  <label>Dirección</label>
+  <input type="text" id="direccion" required autocomplete="street-address">
+
+  <!-- Producto -->
+  <label>Producto</label>
+  <select id="producto" required>
+    <option value="" disabled selected>Elegí un producto</option>
+  </select>
+
+  <label>Precio</label>
+  <input type="number" id="precio" readonly>
+
+  <label>Cantidad</label>
+  <input type="number" id="cantidad" min="1" value="1" required>
+
+  <button onclick="agregarProducto()">➕ Agregar al pedido</button>
+
+  <div id="resumenPedido"></div>
+
+  <button onclick="enviarPedido()">📲 Enviar por WhatsApp</button>
+
+  <script>
+    const productos = {
+      milanesas: { nombre: "Milanesas de soja", precio: 2200 },
+      ñoquis: { nombre: "Ñoquis congelados", precio: 1800 },
+      pollo: { nombre: "Pollo desmenuzado", precio: 2500 },
+      tarta: { nombre: "Tarta de verdura", precio: 2000 },
+      sopa: { nombre: "Sopa casera", precio: 1500 }
+    };
+
+    let listaPedido = [];
+
+    const selectProducto = document.getElementById('producto');
+    Object.keys(productos).forEach(key => {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = `${productos[key].nombre} - $${productos[key].precio}`;
+      selectProducto.appendChild(option);
+    });
+
+    selectProducto.addEventListener('change', function () {
+      const id = this.value;
+      document.getElementById('precio').value = productos[id].precio;
+    });
+
+    function agregarProducto() {
+      const productoId = document.getElementById('producto').value;
+      const productoInfo = productos[productoId];
+      const cantidad = parseInt(document.getElementById('cantidad').value);
+
+      if (!productoId || isNaN(cantidad)) {
+        alert("Por favor completá todos los campos del producto.");
+        return;
+      }
+
+      const precioUnitario = productoInfo.precio;
+      const subtotal = precioUnitario * cantidad;
+
+      listaPedido.push({
+        nombre: productoInfo.nombre,
+        cantidad,
+        precio: precioUnitario,
+        subtotal
+      });
+
+      mostrarResumen();
+
+      document.getElementById('producto').selectedIndex = 0;
+      document.getElementById('precio').value = "";
+      document.getElementById('cantidad').value = 1;
+
+      setTimeout(() => {
+        document.getElementById('resumenPedido').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+
+    function mostrarResumen() {
+      const contenedor = document.getElementById('resumenPedido');
+      contenedor.innerHTML = "";
+      let total = 0;
+
+      listaPedido.forEach((item, index) => {
+        total += item.subtotal;
+        const div = document.createElement('div');
+        div.className = "pedido-item";
+        div.innerHTML = `
+          <div class="acciones">
+            <button onclick="editarProducto(${index})">✏️</button>
+            <button onclick="eliminarProducto(${index})">🗑️</button>
+          </div>
+          <strong>${item.nombre}</strong> x${item.cantidad}<br>
+          $${item.precio} c/u = <strong>$${item.subtotal.toFixed(2)}</strong>
+        `;
+        contenedor.appendChild(div);
+      });
+
+      const totalDiv = document.createElement('div');
+      totalDiv.className = "pedido-item total-item";
+      totalDiv.innerHTML = `💰 <strong>Total: $${total.toFixed(2)}</strong>`;
+      contenedor.appendChild(totalDiv);
+    }
+
+    function editarProducto(index) {
+      const item = listaPedido[index];
+      const productoKey = Object.keys(productos).find(
+        key => productos[key].nombre === item.nombre
+      );
+      if (productoKey) {
+        document.getElementById('producto').value = productoKey;
+        document.getElementById('precio').value = item.precio;
+        document.getElementById('cantidad').value = item.cantidad;
+        listaPedido.splice(index, 1);
+        mostrarResumen();
+      }
+    }
+
+    function eliminarProducto(index) {
+      listaPedido.splice(index, 1);
+      mostrarResumen();
+    }
+
+    function enviarPedido() {
+      const nombre = document.getElementById('nombre').value.trim();
+      const dni = document.getElementById('dni').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
+      const direccion = document.getElementById('direccion').value.trim();
+
+      if (!nombre || !dni || !telefono || !direccion || listaPedido.length === 0) {
+        alert("Por favor completá todos los datos y agregá al menos un producto.");
+        return;
+      }
+
+      let mensaje = `*🛒 Pedido nuevo desde CHUY*
+
+`;
+      mensaje += `*Nombre:* ${nombre}
+`;
+      mensaje += `*DNI:* ${dni}
+`;
+      mensaje += `*Teléfono:* ${telefono}
+`;
+      mensaje += `*Dirección:* ${direccion}
+
+`;
+      mensaje += `*Detalle del pedido:*
+`;
+
+      let total = 0;
+      listaPedido.forEach(item => {
+        mensaje += `- ${item.nombre} x${item.cantidad} ($${item.precio}) = $${item.subtotal.toFixed(2)}
+`;
+        total += item.subtotal;
+      });
+
+      mensaje += `
+*Total:* $${total.toFixed(2)}`;
+
+      const numeroWhatsApp = "1122534253";
+      const url = `https://wa.me/549${numeroWhatsApp}?text=${encodeURIComponent(mensaje)}`;
+      window.open(url, "_blank");
+
+      document.getElementById('nombre').value = "";
+      document.getElementById('dni').value = "";
+      document.getElementById('telefono').value = "";
+      document.getElementById('direccion').value = "";
+      document.getElementById('producto').selectedIndex = 0;
+      document.getElementById('precio').value = "";
+      document.getElementById('cantidad').value = 1;
+      listaPedido = [];
+      document.getElementById('resumenPedido').innerHTML = "";
+    }
+  </script>
+
+</body>
+</html>
